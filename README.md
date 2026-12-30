@@ -1,6 +1,6 @@
 # 🚇 港鐵模擬駕駛｜紙藝城市 × 卡通列車
 
-第一身駕駛港島綫列車嘅免費網頁遊戲：周圍大廈係紙藝風格（摺紙屋頂、白邊、紙紋貼圖），列車係卡通風格，唔壓縮、多檔案 GitHub 版。
+第一身駕駛港島綫列車嘅免費網頁遊戲：周圍大廈係紙藝風格（摺紙屋頂、白邊、紙紋貼圖），列車係卡通風格，唔壓縮、多檔案 GitHub 版。v1.1 列車車頭、轉向架、車頂／車底細節、月台長櫈、售賣機同訊號燈改用 Sculta 建模嘅未壓縮 GLB。
 
 **▶️ 即刻玩：https://mtr-driver-hk.vercel.app**
 
@@ -22,6 +22,7 @@
 
 - Three.js + Vite，多檔案、**唔壓縮**：1024px 紙藝貼圖係獨立 PNG 檔（`public/assets/`，約 3.7MB），JS 唔 minify
 - 貼圖由 `scripts/generate-assets.mjs` 喺 build 時生成（純 Node，零依賴）
+- 3D 模型源檔喺 `models/*.sculta`（Sculta 文字建模），build 時由 `scripts/generate-models.mjs` 用 `sculta-3d@0.6.0` 生成未壓縮 GLB 去 `public/models/`（6 個模型共約 531KB）；模型載入失敗會保留程序版道具
 - 純前端、免費、唔使登入、冇伺服器
 - 測試：`npm test`（邏輯單元測試）
 
@@ -37,4 +38,4 @@ npm run build   # 建置去 dist/
 ## 注意
 
 - 遊戲係粉絲向模擬，唔係港鐵官方產品，站距同速度經簡化
-- 載入約 4.9MB（唔壓縮換畫質）；手機效能唔夠可以撳「畫質」降級
+- 載入約 5.7MB（連 Sculta 模型約 0.53MB）（唔壓縮換畫質）；手機效能唔夠可以撳「畫質」降級

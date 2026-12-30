@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { TrainAudio } from './audio.js';
 import { STATIONS, STATION_GAP, LIMIT, stationPos, stopScore, autopilotTarget, pickIncident, WEATHERS } from './logic.js';
 
@@ -198,15 +199,21 @@ function makeCar(isFront, isBack) {
   const roof = new THREE.Mesh(new THREE.CylinderGeometry(1.62, 1.62, 18.6, 14, 1, false, 0, Math.PI), M.white);
   roof.rotation.z = Math.PI / 2; roof.rotation.y = Math.PI / 2;
   roof.scale.set(1, 1, 0.34); roof.position.y = 3.28; roof.castShadow = true; g.add(roof);
-  g.add(box(2.2, 0.5, 5.5, paperMat(0xd9dee4), 0, 3.55, -3)); // air-con pod
-  g.add(box(2.2, 0.5, 5.5, paperMat(0xd9dee4), 0, 3.55, 3.5));
+  const replaceable = [];
+  const podA = box(2.2, 0.5, 5.5, paperMat(0xd9dee4), 0, 3.55, -3);
+  const podB = box(2.2, 0.5, 5.5, paperMat(0xd9dee4), 0, 3.55, 3.5);
+  g.add(podA, podB); replaceable.push(podA, podB);
   for (const bz of [-6.8, 6.8]) {
-    g.add(box(2.5, 0.7, 3.4, M.dark, 0, 0.05, bz));
+    const bogieBox = box(2.5, 0.7, 3.4, M.dark, 0, 0.05, bz);
+    g.add(bogieBox); replaceable.push(bogieBox);
     for (const wx of [-0.78, 0.78]) for (const wz of [-1.1, 1.1]) {
       const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.18, 14), M.dark);
       wheel.rotation.z = Math.PI / 2; wheel.position.set(wx, -0.42, bz + wz); g.add(wheel);
+      replaceable.push(wheel);
     }
   }
+  g.userData.replaceable = replaceable;
+  g.userData.isFront = isFront; g.userData.isBack = isBack;
   // sliding doors on both sides (animated on platform side)
   const doors = [];
   for (const sx of [-1.57, 1.57]) for (const dz of [-5.5, 0, 5.5]) {
@@ -379,12 +386,16 @@ function makeStation() {
     const ad = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 3.4), new THREE.MeshBasicMaterial({ map: t }));
     ad.position.set(-9.92, 1.85, -62 + i * 25); ad.rotation.y = Math.PI / 2; g.add(ad);
   }
+  const benchFallback = [], benchSpots = [];
   for (let i = 0; i < 7; i++) { // benches + vending
-    g.add(box(0.7, 0.14, 3.4, paperMat(0x8a6a4a), -9.2, 0.62, -60 + i * 20));
-    g.add(box(0.7, 0.55, 0.16, M.dark, -9.2, 0.3, -61.4 + i * 20));
-    g.add(box(0.7, 0.55, 0.16, M.dark, -9.2, 0.3, -58.6 + i * 20));
+    const b1 = box(0.7, 0.14, 3.4, paperMat(0x8a6a4a), -9.2, 0.62, -60 + i * 20);
+    const b2 = box(0.7, 0.55, 0.16, M.dark, -9.2, 0.3, -61.4 + i * 20);
+    const b3 = box(0.7, 0.55, 0.16, M.dark, -9.2, 0.3, -58.6 + i * 20);
+    g.add(b1, b2, b3); benchFallback.push(b1, b2, b3);
+    benchSpots.push(-60 + i * 20);
   }
-  g.add(box(1.1, 2.1, 1.4, paperMat(0xc8102e), -9.4, 1.05, 34));
+  const vendingFallback = box(1.1, 2.1, 1.4, paperMat(0xc8102e), -9.4, 1.05, 34);
+  g.add(vendingFallback);
   // hanging sign (texture swapped per station)
   const sign = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.5, 6.4),
     [M.white, M.white, M.white, M.white, M.white, M.white]);
@@ -411,7 +422,7 @@ function makeStation() {
     p.userData.state = 'wait';
     g.add(p); people.push(p);
   }
-  g.userData = { signFace, signFace2, people, idx: -1 };
+  g.userData = { signFace, signFace2, people, idx: -1, benchFallback, benchSpots, vendingFallback };
   scene.add(g);
   return g;
 }
@@ -433,14 +444,15 @@ function assignStation(g, idx) {
 const signals = [];
 function makeSignal() {
   const g = new THREE.Group();
-  g.add(box(0.16, 3.6, 0.16, M.dark, 0, 1.8, 0));
-  g.add(box(0.62, 1.5, 0.4, M.dark, 0, 4.1, 0));
+  const postFallback = box(0.16, 3.6, 0.16, M.dark, 0, 1.8, 0);
+  const headFallback = box(0.62, 1.5, 0.4, M.dark, 0, 4.1, 0);
+  g.add(postFallback, headFallback);
   const mk = (y, color) => {
     const m = new THREE.Mesh(new THREE.CircleGeometry(0.19, 16),
       new THREE.MeshBasicMaterial({ color: 0x222222 }));
-    m.position.set(0, y, 0.22); m.userData.on = color; g.add(m); return m;
+    m.position.set(0, y, 0.27); m.userData.on = color; g.add(m); return m;
   };
-  g.userData = { red: mk(4.55, 0xff3b30), amber: mk(4.1, 0xffb020), green: mk(3.65, 0x2ecc71), s: 0 };
+  g.userData = { red: mk(4.98, 0xff3b30), amber: mk(4.45, 0xffb020), green: mk(3.92, 0x2ecc71), s: 0, fallback: [postFallback, headFallback] };
   g.position.set(-6.1, -1.1, 0);
   scene.add(g); signals.push(g); return g;
 }
@@ -456,9 +468,74 @@ for (let i = 0; i < 2; i++) {
   const t = makeTrain(4);
   t.rotation.y = Math.PI;
   t.position.set(ONCOMING_X, 0, -1400);
-  t.userData = { s: -1e9, speed: 19 };
+  t.userData.s = -1e9; t.userData.speed = 19;
   scene.add(t); oncoming.push(t);
 }
+
+// ---------- Sculta models (uncompressed GLB, procedural fallback stays until loaded) ----------
+{
+  const gltfLoader = new GLTFLoader(manager);
+  const prep = (obj) => obj.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  const loadModel = (name) => new Promise((resolve) => {
+    gltfLoader.load(`models/${name}.glb`, (g) => { prep(g.scene); resolve(g.scene); },
+      undefined, () => resolve(null));
+  });
+  Promise.all(['train-front', 'car-detail', 'bogie', 'bench', 'vending', 'signal'].map(loadModel))
+    .then(([front, detail, bogie, bench, vending, signal]) => {
+      const allTrains = [playerTrain, ...oncoming];
+      for (const train of allTrains) {
+        for (const car of train.userData.cars || []) {
+          if (detail) {
+            const d = detail.clone(true);
+            d.rotation.y = Math.PI; // Sculta +y length -> game -z front
+            car.add(d);
+          }
+          if (bogie) for (const bz of [-6.8, 6.8]) {
+            const b = bogie.clone(true);
+            b.position.set(0, -0.24, bz);
+            car.add(b);
+          }
+          if ((detail || bogie) && car.userData.replaceable)
+            for (const m of car.userData.replaceable) m.visible = false;
+          if (front && car.userData.isFront) {
+            const f = front.clone(true);
+            f.rotation.y = Math.PI;
+            f.position.set(0, -0.05, -9.45);
+            car.add(f);
+          }
+          if (front && car.userData.isBack) {
+            const f = front.clone(true);
+            f.position.set(0, -0.05, 9.45);
+            car.add(f);
+          }
+        }
+      }
+      for (const st of stationPool) {
+        if (bench) {
+          for (const z of st.userData.benchSpots) {
+            const b = bench.clone(true);
+            b.position.set(-9.2, 0.03, z);
+            st.add(b);
+          }
+          for (const m of st.userData.benchFallback) m.visible = false;
+        }
+        if (vending) {
+          const v = vending.clone(true);
+          v.position.set(-9.4, 0.03, 34);
+          st.add(v);
+          st.userData.vendingFallback.visible = false;
+        }
+      }
+      if (signal) for (const sig of signals) {
+        const m = signal.clone(true);
+        m.rotation.y = Math.PI;
+        sig.add(m);
+        for (const f of sig.userData.fallback) f.visible = false;
+      }
+      window.__scultaLoaded = [front, detail, bogie, bench, vending, signal].filter(Boolean).length;
+    });
+}
+
 // road cars (cartoon, papercraft street)
 const roadCars = [];
 for (let i = 0; i < 14; i++) {
@@ -979,7 +1056,7 @@ function resize() {
 }
 addEventListener('resize', resize);
 resize(); applyQuality();
-if (G.cam !== 'cab') cycleCamRestore();
+cycleCamRestore();
 function applyCamVisibility() {
   interior.visible = G.cam === 'passenger';
   playerTrain.visible = G.cam !== 'passenger';

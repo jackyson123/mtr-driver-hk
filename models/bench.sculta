@@ -1,0 +1,12 @@
+# Platform bench, origin floor centre. x depth, y length 3.4, z height.
+seat_1 = box(0.62, 3.4, 0.10, at=(-0.05,0,0.62)) | bevel(all,0.035,segs=2) | mat("bench_wood", color=(0.55,0.38,0.22), roughness=0.65)
+seat_2 = box(0.16, 3.4, 0.09, at=(0.30,0,0.60)) | mat("bench_wood", color=(0.62,0.43,0.25), roughness=0.65)
+back_1 = box(0.10, 3.4, 0.34, at=(-0.34,0,1.08)) | rot(0,-8,0) | mat("bench_wood", color=(0.55,0.38,0.22), roughness=0.65)
+back_2 = box(0.10, 3.4, 0.22, at=(-0.40,0,1.42)) | rot(0,-8,0) | mat("bench_wood", color=(0.62,0.43,0.25), roughness=0.65)
+leg_a = box(0.58, 0.14, 0.60, at=(0,-1.42,0.30)) | mat("bench_steel", color=(0.22,0.26,0.30), roughness=0.4, metallic=0.7)
+leg_b = box(0.58, 0.14, 0.60, at=(0,0,0.30)) | mat("bench_steel", color=(0.22,0.26,0.30), roughness=0.4, metallic=0.7)
+leg_c = box(0.58, 0.14, 0.60, at=(0,1.42,0.30)) | mat("bench_steel", color=(0.22,0.26,0.30), roughness=0.4, metallic=0.7)
+arm_a = tube([(-0.34,-1.62,0.92),(0.05,-1.62,0.98),(0.36,-1.62,0.82)], r=0.045) | mat("bench_steel", color=(0.35,0.40,0.45), roughness=0.3, metallic=0.8)
+arm_b = tube([(-0.34,1.62,0.92),(0.05,1.62,0.98),(0.36,1.62,0.82)], r=0.045) | mat("bench_steel", color=(0.35,0.40,0.45), roughness=0.3, metallic=0.8)
+divider_a = tube([(-0.30,-0.56,0.68),(0.02,-0.56,0.96),(0.34,-0.56,0.68)], r=0.04) | mat("bench_steel", color=(0.35,0.40,0.45), roughness=0.3, metallic=0.8)
+divider_b = tube([(-0.30,0.56,0.68),(0.02,0.56,0.96),(0.34,0.56,0.68)], r=0.04) | mat("bench_steel", color=(0.35,0.40,0.45), roughness=0.3, metallic=0.8)
