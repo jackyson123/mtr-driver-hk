@@ -20,7 +20,7 @@ renderer.toneMappingExposure = 1.08;
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x9fd3e8);
 scene.fog = new THREE.Fog(0x9fd3e8, 120, 900);
-const camera = new THREE.PerspectiveCamera(68, 1, 0.1, 1600);
+const camera = new THREE.PerspectiveCamera(68, 1, 0.05, 1600);
 
 const hemi = new THREE.HemisphereLight(0xcfe8ff, 0x8a7a5f, 0.95); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff2d8, 2.2);
@@ -474,7 +474,7 @@ function updateCabinPeople(dt, t) {
       } else if (u.shiftT < 0 && G.speed > 3 && rng() < dt * 0.2) {
         // stretch legs: stand at a pole briefly, then sit back down
         const home = { x: p.position.x, z: p.position.z };
-        walkTo(p, [{ x: u.seat.side * 0.42, z: p.position.z + rand(-1.2, 1.2) }], () => {
+        walkTo(p, [{ x: u.seat.side * 0.42, z: Math.min(6.4, p.position.z + rand(-1.2, 1.2)) }], () => {
           u.state = 'stand'; u.shiftT = rand(4, 8);
           u.returnHome = home;
         });
@@ -532,7 +532,7 @@ function cabinPassengerFlow() {
     } else {
       walkTo(p, [
         { x: -0.45, z: dz },
-        { x: 0.42, z: dz + rand(1.5, 3) },
+        { x: 0.42, z: Math.min(6.4, dz + rand(1.5, 3)) },
       ], () => { p.userData.state = 'stand'; faceDir(p, 0, -1); });
     }
   });
@@ -838,8 +838,8 @@ function cycleCam() {
   });
   canvas.addEventListener('pointermove', e => {
     if (!dragging) return;
-    look.yaw = Math.max(-1.25, Math.min(1.25, look.yaw + (e.clientX - dragging.x) * 0.005));
-    look.pitch = Math.max(-0.45, Math.min(0.45, look.pitch - (e.clientY - dragging.y) * 0.004));
+    look.yaw = Math.max(-1.0, Math.min(1.0, look.yaw + (e.clientX - dragging.x) * 0.005));
+    look.pitch = Math.max(-0.32, Math.min(0.32, look.pitch - (e.clientY - dragging.y) * 0.004));
     dragging = { x: e.clientX, y: e.clientY };
   });
   const endDrag = () => { dragging = null; };
@@ -1229,12 +1229,18 @@ function updateCamera(dt, t) {
     const z = -(G.tracksideS - G.s);
     camPos.set(-13.5, 3.4, z);
     camLook.set(PLAYER_X, 1.9, Math.max(z - 130, -30));
-  } else { // passenger cabin: rear of car 2, looking forward through car 1 to the cab window + track
-    camPos.set(PLAYER_X + 0.35 + shX, 2.1 + shY, -9.5 + 20.2 + 8.3);
+  } else { // passenger cabin: rear corner of car 2, clear of seats/poles/walking paths
+    camPos.set(PLAYER_X + 0.55 + shX, 2.35 + shY, -9.5 + 20.2 + 8.8);
+    // occlusion guard: a passenger walking/standing into the lens must not black out the view
+    for (const p of cabinPeople) {
+      const d = Math.hypot(p.position.x - 0.55, p.position.z - 8.8);
+      if (d < 1.05 && p.visible) { p.visible = false; p.userData.camHidden = true; }
+      else if (d >= 1.25 && p.userData.camHidden) { p.visible = true; p.userData.camHidden = false; }
+    }
     const cp = Math.cos(look.pitch);
     camLook.set(
       camPos.x + Math.sin(look.yaw) * cp * 30,
-      camPos.y + Math.sin(look.pitch) * 30 - 1.6,
+      camPos.y + Math.sin(look.pitch) * 30 - 2.2,
       camPos.z - Math.cos(look.yaw) * cp * 30);
   }
   if (G.cam === 'cab' && (look.yaw || look.pitch)) {
@@ -1247,7 +1253,7 @@ function updateCamera(dt, t) {
   if (snapCam) { camera.position.copy(camPos); snapCam = false; }
   else camera.position.lerp(camPos, k);
   camera.lookAt(camLook);
-  camera.fov = G.cam === 'cab' ? 68 + Math.min(9, G.speed * 0.32) : G.cam === 'passenger' ? 64 : 60;
+  camera.fov = G.cam === 'cab' ? 68 + Math.min(9, G.speed * 0.32) : G.cam === 'passenger' ? (camera.aspect < 1 ? 74 : 64) : 60;
   camera.updateProjectionMatrix();
 }
 
