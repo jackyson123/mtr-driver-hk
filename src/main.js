@@ -269,32 +269,79 @@ const cab = new THREE.Group();
   cab.position.set(PLAYER_X, 0, FRONT_Z + 0.55);
   scene.add(cab);
 }
-// passenger interior (car 2)
+// passenger interior (car 2 + car 1 ahead, so cabin camera looks toward the cab/front)
 const interior = new THREE.Group();
+const interiorDoors = [];
 {
-  const floor = box(2.9, 0.1, 18.5, paperMat(0x9aa4ae), 0, 0.32, 0, false); interior.add(floor);
-  interior.add(box(2.9, 0.12, 18.5, M.white, 0, 3.3, 0, false));
-  for (const sx of [-1.45, 1.45]) {
-    interior.add(box(0.1, 0.95, 18.5, paperMat(0xeef1f4), sx, 0.85, 0, false));
-    interior.add(box(0.1, 0.7, 18.5, paperMat(0xeef1f4), sx, 2.95, 0, false));
-    for (let i = 0; i < 7; i++) interior.add(box(0.1, 1.35, 0.42, paperMat(0xeef1f4), sx, 1.98, -8.4 + i * 2.8, false));
-    const bench = box(0.62, 0.16, 16.5, paperMat(0x3f7fbf), sx * 0.78, 0.92, 0, false); interior.add(bench);
-    interior.add(box(0.14, 0.85, 16.5, paperMat(0x356da6), sx * 0.97, 1.4, 0, false));
-  }
-  for (let i = 0; i < 6; i++) {
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 2.9, 8),
-      new THREE.MeshStandardMaterial({ color: 0xc8d2da, metalness: 0.8, roughness: 0.3 }));
-    pole.position.set(0, 1.85, -7.5 + i * 3); interior.add(pole);
-  }
   const adTex = canvasTexture(1024, 128, (c, w, h) => {
     c.fillStyle = '#fff7e6'; c.fillRect(0, 0, w, h);
     c.fillStyle = '#c8102e'; c.font = 'bold 62px sans-serif'; c.textAlign = 'center';
     c.fillText('請讓座予有需要乘客 · Please offer your seat', w / 2, 84);
   });
-  for (const sx of [-1.38, 1.38]) {
-    const ad = new THREE.Mesh(new THREE.PlaneGeometry(9, 1.05), new THREE.MeshBasicMaterial({ map: adTex }));
-    ad.position.set(sx, 2.72, 0); ad.rotation.y = sx < 0 ? Math.PI / 2 : -Math.PI / 2;
-    interior.add(ad);
+  const poleMat = new THREE.MeshStandardMaterial({ color: 0xc8d2da, metalness: 0.8, roughness: 0.3 });
+  for (const cz of [0, -20.2]) { // this car, then the car ahead toward the front
+    interior.add(box(2.9, 0.1, 18.5, paperMat(0x9aa4ae), 0, 0.32, cz, false));
+    interior.add(box(2.9, 0.12, 18.5, M.white, 0, 3.3, cz, false));
+    for (const lx of [-0.7, 0.7])
+      interior.add(box(0.34, 0.05, 16.5, new THREE.MeshBasicMaterial({ color: 0xfff3d0 }), lx, 3.22, cz, false));
+    for (const sx of [-1.45, 1.45]) {
+      interior.add(box(0.1, 0.95, 18.5, paperMat(0xeef1f4), sx, 0.85, cz, false));
+      interior.add(box(0.1, 0.7, 18.5, paperMat(0xeef1f4), sx, 2.95, cz, false));
+      for (let i = 0; i < 7; i++) interior.add(box(0.1, 1.35, 0.42, paperMat(0xeef1f4), sx, 1.98, cz - 8.4 + i * 2.8, false));
+      interior.add(box(0.62, 0.16, 16.5, paperMat(0x3f7fbf), sx * 0.78, 0.92, cz, false));
+      interior.add(box(0.14, 0.85, 16.5, paperMat(0x356da6), sx * 0.97, 1.4, cz, false));
+      const ad = new THREE.Mesh(new THREE.PlaneGeometry(9, 1.05), new THREE.MeshBasicMaterial({ map: adTex }));
+      ad.position.set(sx * 0.95, 2.72, cz); ad.rotation.y = sx < 0 ? Math.PI / 2 : -Math.PI / 2;
+      interior.add(ad);
+    }
+    for (let i = 0; i < 6; i++) {
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 2.9, 8), poleMat);
+      pole.position.set(0, 1.85, cz - 7.5 + i * 3); interior.add(pole);
+    }
+    for (let i = 0; i < 8; i++) for (const hx of [-0.55, 0.55]) {
+      const strap = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.022, 6, 14), paperMat(0xc8102e));
+      strap.position.set(hx, 2.78, cz - 7 + i * 2); interior.add(strap);
+      interior.add(box(0.03, 0.34, 0.03, M.dark, hx, 3.02, cz - 7 + i * 2, false));
+    }
+    // sliding doors on platform side (animated, boarding visible from cabin)
+    for (const dz of [-5.5, 0, 5.5]) {
+      const dg = new THREE.Group();
+      const p1 = box(0.07, 2.15, 0.72, paperMat(0xe8edf2), 0, 0, -0.37, false);
+      const p2 = box(0.07, 2.15, 0.72, paperMat(0xe8edf2), 0, 0, 0.37, false);
+      const win1 = box(0.09, 0.85, 0.5, M.glass, 0, 0.42, -0.37, false);
+      const win2 = box(0.09, 0.85, 0.5, M.glass, 0, 0.42, 0.37, false);
+      dg.add(p1, p2, win1, win2);
+      dg.position.set(-1.42, 1.55, cz + dz);
+      dg.userData = { p1, p2, win1, win2 };
+      interior.add(dg); interiorDoors.push(dg);
+    }
+    // gangway bellows frame at the front end of each car
+    for (const [w2, h2, x2, y2] of [[0.34, 3.0, -1.3, 1.85], [0.34, 3.0, 1.3, 1.85], [2.9, 0.4, 0, 3.18]])
+      interior.add(box(w2, h2, 0.3, paperMat(0x4a5566), x2, y2, cz - 9.35, false));
+  }
+  // cab bulkhead with a big window: track ahead visible from the cabin
+  const bz = -29.55;
+  interior.add(box(0.85, 3.3, 0.16, paperMat(0xdfe6ec), -1.05, 1.85, bz, false));
+  interior.add(box(0.85, 3.3, 0.16, paperMat(0xdfe6ec), 1.05, 1.85, bz, false));
+  interior.add(box(1.3, 1.45, 0.16, paperMat(0xdfe6ec), 0, 1.05, bz, false));
+  interior.add(box(1.3, 0.55, 0.16, paperMat(0xdfe6ec), 0, 3.05, bz, false));
+  const cabWin = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.05),
+    new THREE.MeshStandardMaterial({ color: 0xbfe0f2, transparent: true, opacity: 0.18, roughness: 0.1 }));
+  cabWin.position.set(0, 2.28, bz); interior.add(cabWin);
+  interior.add(box(1.7, 0.5, 0.5, paperMat(0x33404f), 0, 1.55, bz - 0.55, false));
+  const driverHead = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 10), paperMat(0xe8b48c));
+  driverHead.position.set(0.45, 2.18, bz - 0.5); interior.add(driverHead);
+  interior.add(box(0.55, 0.75, 0.35, paperMat(0x2e4a6b), 0.45, 1.62, bz - 0.5, false));
+  const destTex = canvasTexture(512, 96, (c, w, h) => {
+    c.fillStyle = '#16283c'; c.fillRect(0, 0, w, h);
+    c.fillStyle = '#ffd166'; c.font = 'bold 52px sans-serif'; c.textAlign = 'center';
+    c.fillText('往柴灣  Chai Wan', w / 2, 64);
+  });
+  const dest = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 0.32), new THREE.MeshBasicMaterial({ map: destTex }));
+  dest.position.set(0, 3.05, bz + 0.1); interior.add(dest);
+  for (const lz of [0, -20.2]) {
+    const pl = new THREE.PointLight(0xfff1d6, 14, 17, 1.6);
+    pl.position.set(0, 2.95, lz); interior.add(pl);
   }
   interior.position.set(PLAYER_X, 0, -9.5 + 20.2);
   interior.visible = false;
@@ -331,21 +378,164 @@ function animatePerson(p, t, walking) {
   if (walking) {
     const sw = Math.sin(t * 9 + u.phase) * 0.55;
     u.legL.rotation.x = sw; u.legR.rotation.x = -sw;
-    p.position.y = Math.abs(Math.sin(t * 9 + u.phase)) * 0.06;
+    p.position.y = (u.baseY || 0) + Math.abs(Math.sin(t * 9 + u.phase)) * 0.06;
   } else {
     u.legL.rotation.x *= 0.8; u.legR.rotation.x *= 0.8;
-    p.position.y = Math.sin(t * 1.6 + u.phase) * 0.015;
+    p.position.y = (u.baseY || 0) + Math.sin(t * 1.6 + u.phase) * 0.015;
   }
 }
-// seated passengers in interior
-const seated = [];
-for (let i = 0; i < 10; i++) {
-  const p = makePerson();
+// ---------- cabin passengers (move: board, alight, stand before station, shift seats) ----------
+const DOOR_Z = [-5.5, 0, 5.5];
+const cabinPeople = [];
+function cabinSeat(i) {
   const side = i % 2 ? -1 : 1;
-  p.position.set(side * 1.08, 0.42, -7 + Math.floor(i / 2) * 3.4 + rand(-0.6, 0.6));
-  p.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2;
+  const car = i >= 12 ? -20.2 : 0; // some passengers in the car ahead
+  return { side, x: side * 1.08, z: car - 7 + Math.floor((i % 12) / 2) * 2.9 + rand(-0.5, 0.5) };
+}
+for (let i = 0; i < 26; i++) {
+  const p = makePerson();
+  const seat = cabinSeat(i);
+  p.userData.seat = seat;
+  p.userData.baseY = 0.42;
+  p.userData.state = i < 16 ? 'seated' : 'away'; // 10 spare bodies for boarders
+  p.userData.queue = [];
+  p.userData.delay = 0;
+  p.userData.shiftT = rand(6, 26);
+  p.position.set(seat.x, 0.42, seat.z);
+  p.rotation.y = seat.side < 0 ? -Math.PI / 2 : Math.PI / 2;
   p.userData.legL.rotation.x = -1.35; p.userData.legR.rotation.x = -1.35;
-  interior.add(p); seated.push(p);
+  p.visible = i < 16;
+  interior.add(p); cabinPeople.push(p);
+}
+const seated = cabinPeople; // legacy name
+function faceDir(p, dx, dz) { if (dx || dz) p.rotation.y = Math.atan2(-dx, -dz); }
+function sitDown(p) {
+  const u = p.userData, seat = u.seat;
+  u.state = 'seated'; u.baseY = 0.42;
+  p.position.set(seat.x, 0.42, seat.z);
+  p.rotation.y = seat.side < 0 ? -Math.PI / 2 : Math.PI / 2;
+  u.legL.rotation.x = -1.35; u.legR.rotation.x = -1.35;
+  u.shiftT = rand(10, 30);
+}
+function walkTo(p, points, onDone) {
+  const u = p.userData;
+  u.queue = points.slice();
+  u.onDone = onDone || null;
+  u.state = 'walk';
+  u.baseY = 0.37;
+  u.legL.rotation.x = 0; u.legR.rotation.x = 0;
+}
+function nearestDoorZ(z) {
+  const local = ((z + 20.2) % 20.2 + 20.2) % 20.2 - 10.1; // within a car
+  let best = DOOR_Z[0];
+  for (const d of DOOR_Z) if (Math.abs(d - local) < Math.abs(best - local)) best = d;
+  return z - local + best;
+}
+function updateCabinPeople(dt, t) {
+  const distToStation = nextStationS() - G.s;
+  for (const p of cabinPeople) {
+    const u = p.userData;
+    if (!p.visible) continue;
+    if (u.delay > 0) { u.delay -= dt; animatePerson(p, t, false); continue; }
+    if (u.state === 'walk' && u.queue.length) {
+      const target = u.queue[0];
+      const dx = target.x - p.position.x, dz = target.z - p.position.z;
+      const d = Math.hypot(dx, dz);
+      const step = dt * (u.speed || 1.25);
+      if (d <= Math.max(step, 0.05)) {
+        p.position.x = target.x; p.position.z = target.z;
+        u.queue.shift();
+        if (!u.queue.length) {
+          const cb = u.onDone; u.onDone = null;
+          if (cb) cb(); else u.state = 'stand';
+        }
+      } else {
+        p.position.x += dx / d * step; p.position.z += dz / d * step;
+        faceDir(p, dx, dz);
+        animatePerson(p, t, true);
+      }
+      continue;
+    }
+    if (u.state === 'seated') {
+      // occasional shift / look around
+      u.shiftT -= dt;
+      p.rotation.y = (u.seat.side < 0 ? -Math.PI / 2 : Math.PI / 2) + Math.sin(t * 0.7 + u.phase) * 0.16;
+      p.position.y = u.baseY + Math.sin(t * 1.6 + u.phase) * 0.012;
+      // stand up and head for the door as the station approaches
+      if (G.started && !G.doorsOpen && distToStation < 330 && distToStation > 60 && G.speed > 2
+          && cabinPeople.filter(q => q.userData.state === 'prep').length < 5
+          && rng() < dt * 0.25) {
+        const dz = nearestDoorZ(p.position.z);
+        u.state = 'prep';
+        walkTo(p, [
+          { x: u.seat.side * 0.45, z: p.position.z },
+          { x: -0.45, z: dz + rand(-0.7, 0.7) },
+        ], () => { u.state = 'prep'; faceDir(p, -1, 0); });
+      } else if (u.shiftT < 0 && G.speed > 3 && rng() < dt * 0.2) {
+        // stretch legs: stand at a pole briefly, then sit back down
+        const home = { x: p.position.x, z: p.position.z };
+        walkTo(p, [{ x: u.seat.side * 0.42, z: p.position.z + rand(-1.2, 1.2) }], () => {
+          u.state = 'stand'; u.shiftT = rand(4, 8);
+          u.returnHome = home;
+        });
+      }
+    } else if (u.state === 'stand') {
+      animatePerson(p, t, false);
+      p.position.y = u.baseY + Math.sin(t * 1.6 + u.phase) * 0.012;
+      if (u.returnHome) {
+        u.shiftT -= dt;
+        if (u.shiftT < 0) {
+          const home = u.returnHome; u.returnHome = null;
+          walkTo(p, [{ x: home.x, z: home.z }], () => sitDown(p));
+        }
+      }
+    } else if (u.state === 'prep') {
+      animatePerson(p, t, false);
+      p.position.y = u.baseY + Math.sin(t * 1.6 + u.phase) * 0.012;
+      faceDir(p, -1, 0);
+    }
+  }
+}
+function cabinPassengerFlow() {
+  // alighting: prep passengers first, then a few seated/standing
+  const alighters = cabinPeople.filter(p => p.visible && p.userData.state === 'prep');
+  for (const p of cabinPeople) {
+    if (alighters.length >= 6) break;
+    if (p.visible && (p.userData.state === 'seated' || p.userData.state === 'stand')
+        && !p.userData.returnHome) alighters.push(p);
+  }
+  alighters.slice(0, 6).forEach((p, i) => {
+    const dz = nearestDoorZ(p.position.z);
+    p.userData.delay = i * 0.45;
+    p.userData.speed = 1.35;
+    walkTo(p, [
+      { x: -0.45, z: dz + rand(-0.5, 0.5) },
+      { x: -1.75, z: dz },
+    ], () => { p.visible = false; p.userData.state = 'away'; });
+  });
+  // boarding: spare bodies enter through the doors, find a seat or stand at a pole
+  const spares = cabinPeople.filter(p => !p.visible || p.userData.state === 'away');
+  spares.slice(0, 7).forEach((p, i) => {
+    const dz = DOOR_Z[i % 3] + (i >= 6 ? -20.2 : 0);
+    p.visible = true;
+    p.position.set(-1.75, 0.37, dz);
+    p.userData.delay = 0.8 + i * 0.55;
+    p.userData.speed = 1.25;
+    const seat = cabinSeat(cabinPeople.indexOf(p));
+    p.userData.seat = seat;
+    if (i < 5) {
+      walkTo(p, [
+        { x: -0.45, z: dz },
+        { x: seat.side * 0.45, z: seat.z },
+        { x: seat.x, z: seat.z },
+      ], () => sitDown(p));
+    } else {
+      walkTo(p, [
+        { x: -0.45, z: dz },
+        { x: 0.42, z: dz + rand(1.5, 3) },
+      ], () => { p.userData.state = 'stand'; faceDir(p, 0, -1); });
+    }
+  });
 }
 
 // ---------- stations ----------
@@ -581,6 +771,8 @@ const G = {
 if (params.get('speed')) G.speed = Number(params.get('speed')) / 3.6;
 if (params.get('s')) { G.s = Number(params.get('s')); G.nextIdx = Math.floor(G.s / STATION_GAP) + 1; }
 const CAMS = ['cab', 'chase', 'trackside', 'passenger'];
+const look = { yaw: Number(params.get('yaw') || 0), pitch: Number(params.get('pitch') || 0) };
+let snapCam = true;
 const CAM_LABEL = { cab: '📷 駕駛室', chase: '📷 追蹤鏡頭', trackside: '📷 路邊鏡頭', passenger: '📷 乘客車廂' };
 let msgTimer = 0;
 function showMsg(text, dur = 3.2) {
@@ -632,8 +824,27 @@ document.querySelectorAll('.tbtn').forEach(btn => {
 });
 function cycleCam() {
   G.cam = CAMS[(CAMS.indexOf(G.cam) + 1) % CAMS.length];
+  look.yaw = 0; look.pitch = 0; snapCam = true;
   applyCamVisibility();
-  showMsg(CAM_LABEL[G.cam]);
+  showMsg(CAM_LABEL[G.cam] + (G.cam === 'passenger' ? '（拖動望周圍，望向車頭）' : ''));
+}
+// drag to look around in cab / passenger cabin
+{
+  let dragging = null;
+  canvas.addEventListener('pointerdown', e => {
+    if (G.cam !== 'passenger' && G.cam !== 'cab') return;
+    dragging = { x: e.clientX, y: e.clientY };
+    canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    look.yaw = Math.max(-1.25, Math.min(1.25, look.yaw + (e.clientX - dragging.x) * 0.005));
+    look.pitch = Math.max(-0.45, Math.min(0.45, look.pitch - (e.clientY - dragging.y) * 0.004));
+    dragging = { x: e.clientX, y: e.clientY };
+  });
+  const endDrag = () => { dragging = null; };
+  canvas.addEventListener('pointerup', endDrag);
+  canvas.addEventListener('pointercancel', endDrag);
 }
 function toggleAuto() {
   G.auto = !G.auto;
@@ -666,7 +877,7 @@ $('btn-weather').onclick = () => {
   G.timeOfDay = (G.timeOfDay + 3.5) % 24;
   showMsg(`天氣轉咗：${G.weather.label}`);
 };
-$('btn-help').onclick = () => showBanner('W加速 S剎車 Space緊急剎車｜D車門 C鏡頭 A自動駕駛 H響號｜入站停準「停」牌先開門', 6);
+$('btn-help').onclick = () => showBanner('W加速 S剎車 Space緊急剎車｜D車門 C鏡頭 A自動駕駛 H響號｜入站停準「停」牌先開門｜車廂鏡頭拖動望周圍', 6);
 
 function atStation() {
   const err = nextStationS() - G.s;               // + short, - over
@@ -709,6 +920,7 @@ function toggleDoors() {
   }
 }
 function startPassengerFlow(idx) {
+  cabinPassengerFlow();
   const g = stationPool.find(s => s.userData.idx === idx);
   if (!g) return;
   G.passengerPhase = { t: 0, station: g };
@@ -726,6 +938,7 @@ function startPassengerFlow(idx) {
   });
 }
 function updatePassengers(dt, t) {
+  updateCabinPeople(dt, t);
   for (const g of stationPool)
     for (const p of g.userData.people)
       if (p.visible && p.userData.state === 'wait') animatePerson(p, t, false);
@@ -923,6 +1136,11 @@ function updatePhysics(dt) {
       dg.userData.p1.position.z = -0.37 - o; dg.userData.win1.position.z = -0.37 - o;
       dg.userData.p2.position.z = 0.37 + o; dg.userData.win2.position.z = 0.37 + o;
     }
+  for (const dg of interiorDoors) {
+    const o = G.doorAnim * 0.68;
+    dg.userData.p1.position.z = -0.37 - o; dg.userData.win1.position.z = -0.37 - o;
+    dg.userData.p2.position.z = 0.37 + o; dg.userData.win2.position.z = 0.37 + o;
+  }
   audio.update(G.speed * 3.6, G.notch, G.weather.rain > 0);
 }
 
@@ -1011,14 +1229,25 @@ function updateCamera(dt, t) {
     const z = -(G.tracksideS - G.s);
     camPos.set(-13.5, 3.4, z);
     camLook.set(PLAYER_X, 1.9, Math.max(z - 130, -30));
-  } else { // passenger
-    camPos.set(PLAYER_X + 0.55 + shX, 2.15 + shY, -9.5 + 20.2 + 7.6);
-    camLook.set(PLAYER_X - 1.2, 1.75, -9.5 + 20.2 - 30);
+  } else { // passenger cabin: rear of car 2, looking forward through car 1 to the cab window + track
+    camPos.set(PLAYER_X + 0.35 + shX, 2.1 + shY, -9.5 + 20.2 + 8.3);
+    const cp = Math.cos(look.pitch);
+    camLook.set(
+      camPos.x + Math.sin(look.yaw) * cp * 30,
+      camPos.y + Math.sin(look.pitch) * 30 - 1.6,
+      camPos.z - Math.cos(look.yaw) * cp * 30);
+  }
+  if (G.cam === 'cab' && (look.yaw || look.pitch)) {
+    const cp = Math.cos(look.pitch);
+    camLook.set(camPos.x + Math.sin(look.yaw) * cp * 60,
+      camPos.y + Math.sin(look.pitch) * 60 - 0.4,
+      camPos.z - Math.cos(look.yaw) * cp * 60);
   }
   const k = G.cam === 'trackside' ? 1 : Math.min(1, dt * 7);
-  camera.position.lerp(camPos, k);
+  if (snapCam) { camera.position.copy(camPos); snapCam = false; }
+  else camera.position.lerp(camPos, k);
   camera.lookAt(camLook);
-  camera.fov = G.cam === 'cab' ? 68 + Math.min(9, G.speed * 0.32) : 60;
+  camera.fov = G.cam === 'cab' ? 68 + Math.min(9, G.speed * 0.32) : G.cam === 'passenger' ? 64 : 60;
   camera.updateProjectionMatrix();
 }
 
@@ -1098,3 +1327,9 @@ if (params.get('autostart') === '1') {
 }
 window.__game = G;
 window.__toggleDoors = toggleDoors;
+window.__cabinState = () => cabinPeople.map(p => p.userData.state);
+if (params.get('flow') === '1') {
+  const iv2 = setInterval(() => {
+    if (G.started) { clearInterval(iv2); setTimeout(() => toggleDoors(), 600); }
+  }, 200);
+}

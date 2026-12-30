@@ -1,6 +1,6 @@
 {
   "name": "mtr-driver-hk",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "type": "module",
   "description": "港鐵模擬駕駛 — 紙藝城市 × 卡通列車第一身駕駛遊戲",
   "scripts": {
