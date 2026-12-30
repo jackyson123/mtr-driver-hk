@@ -1,0 +1,13 @@
+import assert from 'node:assert';
+import { STATIONS, stationPos, stopScore, autopilotTarget, pickIncident, INCIDENTS } from '../src/logic.js';
+assert.equal(STATIONS.length, 13);
+assert.equal(stationPos(1) - stationPos(0), 650);
+assert.equal(stopScore(0).points, 500);
+assert.equal(stopScore(5).points, 380);
+assert.ok(stopScore(-40).points < stopScore(10).points);
+assert.equal(autopilotTarget(0, false, 9999), 0);
+assert.ok(autopilotTarget(600, false, 9999) >= 79);
+assert.ok(autopilotTarget(100, false, 9999) < autopilotTarget(300, false, 9999));
+assert.ok(autopilotTarget(600, true, 60) < 40);
+for (let i = 0; i < 200; i++) assert.ok(INCIDENTS.includes(pickIncident()));
+console.log('logic tests passed');

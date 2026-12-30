@@ -1,0 +1,19 @@
+{
+  "name": "mtr-driver-hk",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "港鐵模擬駕駛 — 紙藝城市 × 卡通列車第一身駕駛遊戲",
+  "scripts": {
+    "dev": "vite",
+    "build": "node scripts/generate-assets.mjs && vite build",
+    "preview": "vite preview",
+    "test": "node tests/logic.test.mjs",
+    "assets": "node scripts/generate-assets.mjs"
+  },
+  "dependencies": {
+    "three": "^0.183.0"
+  },
+  "devDependencies": {
+    "vite": "^7.0.0"
+  }
+}

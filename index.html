@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-Hant-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>港鐵模擬駕駛｜紙藝城市 × 卡通列車</title>
+<meta name="description" content="第一身駕駛港鐵：紙藝大廈、卡通列車、自動駕駛、對頭車、乘客上落、隨機日夜天氣同突發事件。免費網頁遊戲。">
+<link rel="stylesheet" href="./src/style.css">
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="loading">
+  <div class="load-card">
+    <div class="load-title">🚇 港鐵模擬駕駛</div>
+    <div class="load-sub">紙藝城市 × 卡通列車 · 第一身駕駛</div>
+    <div class="load-bar"><div id="load-fill"></div></div>
+    <div id="load-text">載入紙藝大廈貼圖（唔壓縮，約 3.7MB）…</div>
+    <button id="start-btn" disabled>開始駕駛</button>
+    <div class="load-help">
+      <b>W / ↑</b> 加速　<b>S / ↓</b> 剎車　<b>Space</b> 緊急剎車<br>
+      <b>D</b> 開關車門　<b>C</b> 轉鏡頭　<b>A</b> 自動駕駛　<b>H</b> 響號<br>
+      手機：用畫面掣。入站停準月台先開門，睇訊號燈！
+    </div>
+  </div>
+</div>
+
+<div id="hud" hidden>
+  <div id="topbar">
+    <div id="route-box">
+      <div id="next-station">下一站：金鐘</div>
+      <div id="dist">距離 600 米</div>
+    </div>
+    <div id="banner" hidden></div>
+    <div id="score-box">
+      <div id="score">分數 0</div>
+      <div id="clock">☀️ 日間</div>
+    </div>
+  </div>
+
+  <div id="signal-box"><span id="signal-dot" class="green"></span><span id="signal-text">訊號：綠燈</span></div>
+  <div id="msg"></div>
+
+  <div id="dash">
+    <div id="speedo">
+      <div id="speed">0</div><div class="unit">km/h</div>
+      <div id="limit">限速 80</div>
+    </div>
+    <div id="notch-box">
+      <div id="notch-label">手柄</div>
+      <div id="notch-track"><div id="notch-fill"></div><div id="notch-zero"></div></div>
+      <div id="notch-val">N</div>
+    </div>
+    <div id="state-box">
+      <div id="door-state">🚪 車門關閉</div>
+      <div id="auto-state">🧑‍✈️ 手動駕駛</div>
+      <div id="cam-state">📷 駕駛室</div>
+    </div>
+  </div>
+
+  <div id="touch">
+    <div class="touch-left">
+      <button data-k="brake" class="tbtn brake">剎車</button>
+      <button data-k="power" class="tbtn power">加速</button>
+    </div>
+    <div class="touch-right">
+      <button data-k="door" class="tbtn small">車門</button>
+      <button data-k="cam" class="tbtn small">鏡頭</button>
+      <button data-k="auto" class="tbtn small">自動</button>
+      <button data-k="horn" class="tbtn small">響號</button>
+    </div>
+  </div>
+
+  <div id="toolbar">
+    <button id="btn-weather">🌦️ 天氣</button>
+    <button id="btn-quality">畫質：高</button>
+    <button id="btn-sound">🔊 聲音</button>
+    <button id="btn-help">？</button>
+  </div>
+</div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
